@@ -694,7 +694,7 @@ impl CpuCore {
         let locked = self.rmw_locked;
         self.end_locked_rmw(bus);
         // Read before the frame pushes below translate their own addresses.
-        let transparent = std::mem::take(&mut self.pending_fault_transparent);
+        let transparent = core::mem::take(&mut self.pending_fault_transparent);
         let old_sr = self.get_sr();
         let was_supervisor = (old_sr & 0x2000) != 0;
         // The faulted write's data, captured before any frame push: the

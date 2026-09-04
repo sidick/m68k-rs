@@ -5,6 +5,9 @@
 //! rounding, FPSR exception state, packed-decimal formats, transcendentals,
 //! conditionals, register moves, and CPU-specific FSAVE/FRESTORE frames.
 
+#[allow(unused_imports)]
+use crate::shim::F64Ext;
+
 use super::packed;
 use super::softfloat::{self, ExcFlags, FpCmp, Precision, RoundCtx, RoundMode};
 use super::transcendental;
@@ -836,7 +839,7 @@ impl CpuCore {
     /// control registers, FSAVE and FRESTORE do not report it. `None` =
     /// nothing pending, the instruction proceeds.
     pub(crate) fn fpu_take_pending_exception<B: AddressBus>(&mut self, bus: &mut B) -> Option<i32> {
-        let vector = std::mem::take(&mut self.fpu_exception_pending);
+        let vector = core::mem::take(&mut self.fpu_exception_pending);
         (vector != 0).then(|| self.take_exception(bus, u32::from(vector)))
     }
 

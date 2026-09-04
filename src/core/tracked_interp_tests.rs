@@ -83,7 +83,7 @@ impl AddressBus for Bus {
     fn tracked_store_filter(&mut self) -> *const u8 {
         self.filter
             .as_deref()
-            .map_or(std::ptr::null(), <[u8]>::as_ptr)
+            .map_or(core::ptr::null(), <[u8]>::as_ptr)
     }
 }
 

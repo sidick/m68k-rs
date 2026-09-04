@@ -187,7 +187,7 @@ impl AddressBus for TestBus {
         ])
     }
     fn read_long(&mut self, address: u32) -> u32 {
-        u32::from_be_bytes(std::array::from_fn(|i| {
+        u32::from_be_bytes(core::array::from_fn(|i| {
             self.read_byte(address.wrapping_add(i as u32))
         }))
     }
@@ -254,7 +254,7 @@ impl Fixture {
             ram: vec![0; RAM_LEN],
             events: Vec::new(),
             tracked_mode: tracked,
-            observer_cpu: std::ptr::null(),
+            observer_cpu: core::ptr::null(),
             observer_new_mask: None,
             panic_read: None,
         });
@@ -1165,17 +1165,17 @@ fn run_batch_never_installs_a_window_aliasing_the_cpu() {
     let mut before = Fixture::new(false, false, 0x2adc);
     let mut after = Fixture::new(true, false, 0x2adc);
     for f in [&mut before, &mut after] {
-        let code_offset = std::mem::offset_of!(CpuCore, dar_save);
+        let code_offset = core::mem::offset_of!(CpuCore, dar_save);
         let guest_base = HEAD.checked_sub(code_offset as u32).unwrap();
         let guest_field = |offset: usize| guest_base + offset as u32;
         let cpu = (&raw mut *f.cpu).cast::<u8>();
         let code_len = (CASE2 + 6 - HEAD) as usize;
-        assert!(code_len <= std::mem::size_of_val(&f.cpu.dar_save));
+        assert!(code_len <= core::mem::size_of_val(&f.cpu.dar_save));
         // SAFETY: dar_save is a u32 array, so these instruction bytes create no
         // invalid Rust values. It is unused by this raw native path. The code and
         // data window are wholly inside this stable boxed CPU allocation.
         unsafe {
-            std::ptr::copy_nonoverlapping(
+            core::ptr::copy_nonoverlapping(
                 f.bus.ram.as_ptr().add(HEAD as usize),
                 cpu.add(code_offset),
                 code_len,
@@ -1183,18 +1183,18 @@ fn run_batch_never_installs_a_window_aliasing_the_cpu() {
         }
         f.cpu.fm_ptr = cpu as usize;
         f.cpu.fm_base = guest_base;
-        f.cpu.fm_len = std::mem::size_of::<CpuCore>() as u32;
+        f.cpu.fm_len = core::mem::size_of::<CpuCore>() as u32;
         // The first command is zero, selecting the root's copy arm. That arm reads
         // D0's backing bytes after the live table lookup has stored 8 into D0.
         f.cpu.mmu_crp_aptr = 0;
         f.cpu.mmu_srp_aptr = 0xfeed_beef;
         f.cpu.set_d(0, 0xabcd_1234);
         f.cpu
-            .set_a(2, guest_field(std::mem::offset_of!(CpuCore, mmu_crp_aptr)));
+            .set_a(2, guest_field(core::mem::offset_of!(CpuCore, mmu_crp_aptr)));
         f.cpu
-            .set_a(4, guest_field(std::mem::offset_of!(CpuCore, dar)));
+            .set_a(4, guest_field(core::mem::offset_of!(CpuCore, dar)));
         f.cpu
-            .set_a(5, guest_field(std::mem::offset_of!(CpuCore, mmu_srp_aptr)));
+            .set_a(5, guest_field(core::mem::offset_of!(CpuCore, mmu_srp_aptr)));
     }
     // Generated bodies keep guest registers and flags in native values between
     // entry and exit, so such a window can never be installed: run_batch

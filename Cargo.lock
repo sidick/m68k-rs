@@ -357,6 +357,7 @@ dependencies = [
  "cranelift-jit",
  "cranelift-module",
  "cranelift-native",
+ "libm",
  "serde",
  "serde-big-array",
  "serde_json",

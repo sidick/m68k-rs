@@ -11,9 +11,9 @@ use crate::core::types::CpuType;
 use crate::fpu::FloatX80;
 
 std::thread_local! {
-    pub(super) static FORCE_FULL_HOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(super) static FORCE_FULL_HOLD: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
     /// Instructions the decoded batch loop ran without full dispatch.
-    pub(super) static DECODED_OPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    pub(super) static DECODED_OPS: core::cell::Cell<u32> = const { core::cell::Cell::new(0) };
 }
 
 #[test]

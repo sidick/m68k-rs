@@ -498,7 +498,7 @@ fn invalid_and_aliased_regions_are_not_installed() {
             writable: true,
         },
         FastMemRegion {
-            ptr: std::ptr::null_mut(),
+            ptr: core::ptr::null_mut(),
             base: 0x900000,
             len: 4,
             writable: true,

@@ -751,7 +751,7 @@ impl TraceJit {
         }
         let entry = region.entry;
         let pcs: [u32; MAX_REGION_HEADS] =
-            std::array::from_fn(|index| region.input.heads.get(index).map_or(0, |head| head.pc));
+            core::array::from_fn(|index| region.input.heads.get(index).map_or(0, |head| head.pc));
         let report_execution = !region.reported_first_execution;
         let inlined_calls = region.inlined_calls;
         let mut exit = RegionExit::default();

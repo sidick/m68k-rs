@@ -13,7 +13,11 @@
 //! off the correctly rounded one. Binary-to-decimal is exact: see
 //! [`to_packed`].
 
-use std::cmp::Ordering;
+use alloc::vec::Vec;
+use core::cmp::Ordering;
+
+#[allow(unused_imports)]
+use crate::shim::F64Ext;
 
 use super::softfloat::{self, ExcFlags, RoundCtx, RoundMode};
 use super::types::FloatX80;
@@ -167,7 +171,7 @@ impl Big {
             }
         }
         let limbs = (bits / 32) as usize;
-        self.0.splice(0..0, std::iter::repeat_n(0, limbs));
+        self.0.splice(0..0, core::iter::repeat_n(0, limbs));
     }
 
     fn shr1(&mut self) {
@@ -255,7 +259,7 @@ fn scaled(mant: u64, shift: i32, p10: i32) -> (u64, Remainder) {
 fn decimal_exponent(mant: u64, shift: i32) -> i32 {
     // A floating-point estimate, then the exact test of 1 <= v/10^e < 10.
     let log2 = f64::from(shift + 63) + (mant as f64 / 9_223_372_036_854_775_808.0).log2();
-    let mut e = (log2 * std::f64::consts::LOG10_2).floor() as i32;
+    let mut e = (log2 * core::f64::consts::LOG10_2).floor() as i32;
     loop {
         match scaled(mant, shift, e).0 {
             0 => e -= 1,
@@ -458,9 +462,9 @@ mod tests {
         for v in [
             123.456_f64,
             1e-10,
-            std::f64::consts::PI,
+            core::f64::consts::PI,
             6.022e23,
-            -std::f64::consts::E,
+            -core::f64::consts::E,
         ] {
             let r = roundtrip_f64(v);
             let rel = ((r - v) / v).abs();

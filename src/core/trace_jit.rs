@@ -6,12 +6,20 @@
 
 #[cfg(all(feature = "jit", not(target_family = "wasm")))]
 use super::cpu::CFLAG_SET;
+use alloc::boxed::Box;
+use alloc::vec::Vec;
+
 use super::cpu::{CpuCore, NFLAG_SET, VFLAG_SET};
 use super::execute::RUN_MODE_BERR_AERR_RESET;
 use super::mem_ops::{BitSource, DecodedMemOp, FastEa};
 use super::memory::AddressBus;
 use super::op_cache::{AddrOp, BinaryOp, BitOp, CachedRunResult, DecodedSimpleOp, is_pre_68020};
 use super::types::{CpuType, Size};
+use core::cell::{Cell, RefCell};
+use core::fmt;
+#[cfg(all(feature = "jit", not(target_family = "wasm")))]
+use core::mem::{offset_of, size_of, transmute};
+use core::sync::atomic::{AtomicBool, Ordering};
 #[cfg(all(feature = "jit", not(target_family = "wasm")))]
 use cranelift_codegen::Context;
 #[cfg(all(feature = "jit", not(target_family = "wasm")))]
@@ -25,11 +33,6 @@ use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Variable};
 use cranelift_jit::{JITBuilder, JITModule};
 #[cfg(all(feature = "jit", not(target_family = "wasm")))]
 use cranelift_module::{Linkage, Module, default_libcall_names};
-use std::cell::{Cell, RefCell};
-use std::fmt;
-#[cfg(all(feature = "jit", not(target_family = "wasm")))]
-use std::mem::{offset_of, size_of, transmute};
-use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Whether traces run on the portable executor rather than as native code.
 const PORTABLE_TRACES: bool = cfg!(any(not(feature = "jit"), target_family = "wasm"));
@@ -199,7 +202,7 @@ enum NativeTraceFn {
 
 static TRACE_JIT_HAS_CANDIDATES: AtomicBool = AtomicBool::new(false);
 
-thread_local! {
+crate::shim::thread_local_cell! {
     // Const-initialized so access compiles to a direct TLS slot read. The
     // lazily-initialized form re-ran its platform once-guard on every
     // access, and `try_execute_trace` probes once per batch entry and per
@@ -897,7 +900,7 @@ struct TraceCodeSegment {
 unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> bool {
     #[cfg(target_arch = "x86_64")]
     if (48..=512).contains(&len) {
-        use std::arch::x86_64::{
+        use core::arch::x86_64::{
             __m128i, _mm_cmpeq_epi8, _mm_loadu_si128, _mm_movemask_epi8, _mm_or_si128,
             _mm_setzero_si128, _mm_xor_si128,
         };
@@ -920,25 +923,25 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
         let mut tail_difference = 0u64;
         if len - offset >= 8 {
             // SAFETY: a complete eight-byte tail remains in both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u64>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u64>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u64>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u64>()) };
             tail_difference |= live_word ^ expected_word;
             offset += 8;
         }
         if len - offset >= 4 {
             // SAFETY: a complete four-byte tail remains in both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u32>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u32>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u32>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u32>()) };
             tail_difference |= u64::from(live_word ^ expected_word);
             offset += 4;
         }
         if len - offset >= 2 {
             // SAFETY: a complete two-byte tail remains in both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u16>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u16>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u16>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u16>()) };
             tail_difference |= u64::from(live_word ^ expected_word);
             offset += 2;
         }
@@ -967,9 +970,9 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
                 // SAFETY: every specialized offset lies wholly within its
                 // matched length; unaligned guest-code addresses are valid.
                 let live_word =
-                    unsafe { std::ptr::read_unaligned(live.add($offset).cast::<$ty>()) };
+                    unsafe { core::ptr::read_unaligned(live.add($offset).cast::<$ty>()) };
                 let expected_word =
-                    unsafe { std::ptr::read_unaligned(expected.add($offset).cast::<$ty>()) };
+                    unsafe { core::ptr::read_unaligned(expected.add($offset).cast::<$ty>()) };
                 (live_word ^ expected_word) as u64
             }};
         }
@@ -1007,9 +1010,9 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
         let mut offset = 0;
         while len - offset >= 8 {
             // SAFETY: each complete word lies inside both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u64>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u64>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u64>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u64>()) };
             if live_word != expected_word {
                 return false;
             }
@@ -1017,9 +1020,9 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
         }
         if len - offset >= 4 {
             // SAFETY: a complete four-byte tail remains in both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u32>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u32>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u32>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u32>()) };
             if live_word != expected_word {
                 return false;
             }
@@ -1027,9 +1030,9 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
         }
         if len - offset >= 2 {
             // SAFETY: a complete two-byte tail remains in both ranges.
-            let live_word = unsafe { std::ptr::read_unaligned(live.add(offset).cast::<u16>()) };
+            let live_word = unsafe { core::ptr::read_unaligned(live.add(offset).cast::<u16>()) };
             let expected_word =
-                unsafe { std::ptr::read_unaligned(expected.add(offset).cast::<u16>()) };
+                unsafe { core::ptr::read_unaligned(expected.add(offset).cast::<u16>()) };
             if live_word != expected_word {
                 return false;
             }
@@ -1039,8 +1042,8 @@ unsafe fn trace_code_eq(live: *const u8, expected: *const u8, len: usize) -> boo
     }
 
     // SAFETY: the caller guarantees both ranges are readable for `len` bytes.
-    let live = unsafe { std::slice::from_raw_parts(live, len) };
-    let expected = unsafe { std::slice::from_raw_parts(expected, len) };
+    let live = unsafe { core::slice::from_raw_parts(live, len) };
+    let expected = unsafe { core::slice::from_raw_parts(expected, len) };
     live == expected
 }
 
@@ -1360,7 +1363,7 @@ fn code_regions_equal(cpu: &CpuCore, code: &[u8], segments: &[TraceCodeSegment])
             return false;
         };
         // SAFETY: this entire segment fits in one stable readable region.
-        let live = unsafe { std::slice::from_raw_parts(cpu.window_host_ptr(off), s.len as usize) };
+        let live = unsafe { core::slice::from_raw_parts(cpu.window_host_ptr(off), s.len as usize) };
         live == &code[s.code_offset as usize..(s.code_offset + s.len) as usize]
     })
 }
@@ -4336,7 +4339,7 @@ impl TraceJit {
                 });
                 Some(MemEnv {
                     primary_readonly,
-                    resolved_ptrs: std::cell::RefCell::new(std::collections::HashMap::new()),
+                    resolved_ptrs: core::cell::RefCell::new(std::collections::HashMap::new()),
                     pointer_sig,
                     pointer_fn,
                     tracked_writes,
@@ -4822,7 +4825,7 @@ impl TraceJit {
         // define_function has legalized and optimized this IR. The inliner
         // requires a legalized callee; capture it before clear_context.
         let region_body_ir =
-            retain_region_ir.then(|| std::mem::replace(&mut ctx.func, Function::new()));
+            retain_region_ir.then(|| core::mem::replace(&mut ctx.func, Function::new()));
         module.clear_context(&mut ctx);
         let mut region_ir = None;
         if let (Some(checked_func_id), Some(checked_sig)) = (checked_func_id, checked_sig) {
@@ -4865,7 +4868,7 @@ impl TraceJit {
                 // Each allocation batch starts its module-local FuncIds at zero.
                 // Saved IR instead uses identities unique across this TraceJit;
                 // worker snapshots can mix batches without guessing callees.
-                let mut checked = std::mem::replace(&mut checked_ctx.func, Function::new());
+                let mut checked = core::mem::replace(&mut checked_ctx.func, Function::new());
                 body.name = UserFuncName::user(0, ir_body_id);
                 checked.name = UserFuncName::user(0, ir_checked_id);
                 let body_name =
@@ -7262,8 +7265,8 @@ fn decode_move_mem_trace_op<B: AddressBus>(
     };
     let src_mode = (opcode >> 3) & 7;
     let dst_mode = (opcode >> 6) & 7;
-    let extensions = std::cell::Cell::new([0u16; 2]);
-    let extension_count = std::cell::Cell::new(0usize);
+    let extensions = core::cell::Cell::new([0u16; 2]);
+    let extension_count = core::cell::Cell::new(0usize);
     let mut read_ext = || -> Option<u16> {
         let count = extension_count.get();
         if count == 2 {
@@ -10361,7 +10364,7 @@ struct MemEnv {
     fm_ptr_ty: Type,
     fm_base: Value,
     fm_len: Value,
-    resolved_ptrs: std::cell::RefCell<std::collections::HashMap<Value, Value>>,
+    resolved_ptrs: core::cell::RefCell<std::collections::HashMap<Value, Value>>,
     pointer_sig: cranelift_codegen::ir::SigRef,
     pointer_fn: Option<Value>,
     address_mask: u32,
@@ -10553,7 +10556,7 @@ fn emit_region_scan(
     branch_guard(builder, miss, exhausted);
     let offset = builder
         .ins()
-        .imul_imm(index, std::mem::size_of::<Region>() as i64);
+        .imul_imm(index, core::mem::size_of::<Region>() as i64);
     let region = builder.ins().iadd(table, offset);
     let base = load_u32(builder, region, offset_of!(Region, base));
     let len = load_u32(builder, region, offset_of!(Region, len));
@@ -10640,7 +10643,7 @@ fn translated_window_off(
         };
         let offset = builder
             .ins()
-            .imul_imm(index, std::mem::size_of::<AtcEntry>() as i64);
+            .imul_imm(index, core::mem::size_of::<AtcEntry>() as i64);
         let entry = builder.ins().iadd(env.cpu, offset);
         let fields = (offset_of!(CpuCore, atc) + offset_of!(Atc, entries)) as i32;
         let cached = builder.ins().load(
@@ -12685,7 +12688,7 @@ fn begin_register_cache(builder: &mut FunctionBuilder<'_>, cpu: Value) -> Regist
         loaded.push(BlockArg::from(value));
     }
     builder.ins().jump(body, &loaded);
-    let vars: [Variable; CACHED_FIELDS] = std::array::from_fn(|_| builder.declare_var(types::I32));
+    let vars: [Variable; CACHED_FIELDS] = core::array::from_fn(|_| builder.declare_var(types::I32));
     let mut entry_values = Vec::with_capacity(CACHED_FIELDS);
     for var in vars {
         let param = builder.append_block_param(body, types::I32);
@@ -26207,9 +26210,9 @@ mod portable_tests {
             );
         }
         assert!(
-            std::mem::size_of::<[TraceSlot; 2]>() <= 64,
+            core::mem::size_of::<[TraceSlot; 2]>() <= 64,
             "a two-way trace set should fit in one 64-byte cache line (got {})",
-            std::mem::size_of::<[TraceSlot; 2]>()
+            core::mem::size_of::<[TraceSlot; 2]>()
         );
     }
 

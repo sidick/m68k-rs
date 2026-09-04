@@ -4,11 +4,11 @@ use super::super::{Head, RegionExit};
 use super::*;
 use crate::CpuType;
 use crate::core::cpu::CpuCore;
+use core::mem::{offset_of, transmute};
 use cranelift_codegen::ir::{AbiParam, Function, InstBuilder, MemFlags, UserFuncName, types};
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
-use std::mem::{offset_of, transmute};
 use std::thread::{self, ThreadId};
 use std::time::Duration;
 

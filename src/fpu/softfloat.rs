@@ -1670,7 +1670,7 @@ mod tests {
         assert_eq!(pi.sign_exp, 0x4000);
         assert_eq!(pi.mantissa, 0xC90F_DAA2_2168_C235);
         // 0x0D is log2(e) (~1.4427), not ln(2) as the old f64 table had it.
-        assert!((const_rom(0x0D).to_f64() - std::f64::consts::LOG2_E).abs() < 1e-15);
+        assert!((const_rom(0x0D).to_f64() - core::f64::consts::LOG2_E).abs() < 1e-15);
         // Powers of ten.
         assert_eq!(const_rom(0x32).to_f64(), 1.0);
         assert_eq!(const_rom(0x34).to_f64(), 100.0);

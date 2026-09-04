@@ -222,7 +222,7 @@ impl CpuCore {
         let end = u64::from(fm.base) + u64::from(fm.len);
         let ptr = fm.ptr as usize;
         let cpu = self as *const Self as usize;
-        let cpu_end = cpu + std::mem::size_of::<Self>();
+        let cpu_end = cpu + core::mem::size_of::<Self>();
         if ptr == 0
             || fm.len < 4
             || end > (1u64 << 32)
@@ -359,7 +359,7 @@ impl CpuCore {
         self.fm_regions[..self.fm_region_count]
             .iter()
             .find(|r| r.covers(addr, 1))
-            .map_or(std::ptr::null_mut(), |r| unsafe {
+            .map_or(core::ptr::null_mut(), |r| unsafe {
                 (r.ptr as *mut u8).add(addr.wrapping_sub(r.base) as usize)
             })
     }

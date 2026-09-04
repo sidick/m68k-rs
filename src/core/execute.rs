@@ -458,7 +458,7 @@ impl CpuCore {
             // hook. `step()` normally services the current level on return, so
             // defer it locally and restore it before invoking the hook.
             let deferred_irq = if CALL_INSTRUCTION_HOOK {
-                std::mem::take(&mut self.int_level)
+                core::mem::take(&mut self.int_level)
             } else {
                 0
             };
@@ -703,7 +703,7 @@ impl CpuCore {
     #[cfg(all(feature = "jit", not(target_family = "wasm")))]
     pub(crate) fn window_overlaps_cpu(&self) -> bool {
         let cpu = self as *const Self as usize;
-        let cpu_end = cpu + std::mem::size_of::<Self>();
+        let cpu_end = cpu + core::mem::size_of::<Self>();
         let window_end = self.fm_ptr.saturating_add(self.fm_len as usize);
         self.fm_ptr < cpu_end && cpu < window_end
     }

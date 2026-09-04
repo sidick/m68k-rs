@@ -688,7 +688,7 @@ fn snapshot_across_batches_survives_reclamation_of_all_original_code() {
     let mut leases = Vec::new();
     for pc in [HEAD, ARM, ARM2] {
         let TraceSlot::Compiled { trace: old, .. } =
-            std::mem::replace(jit.slot_for_mut(pc), TraceSlot::Empty)
+            core::mem::replace(jit.slot_for_mut(pc), TraceSlot::Empty)
         else {
             panic!("missing constituent");
         };

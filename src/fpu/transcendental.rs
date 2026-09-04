@@ -9,6 +9,9 @@
 //! chip-bit-exact: the 6888x uses its own CORDIC/polynomial microcode, and a
 //! bare 68040 traps these operations to a software FPSP. FMOD/FREM are exact.
 
+#[allow(unused_imports)]
+use crate::shim::F64Ext;
+
 use super::dd::{self, Df};
 use super::softfloat::{self, ExcFlags, FpCmp, RoundCtx, RoundMode};
 use super::two_over_pi::TWO_OVER_PI;
@@ -131,7 +134,7 @@ fn exp_reduced(r: Df) -> Df {
 /// e^p for an arbitrary Df exponent `p`: reduce p = k*ln2 + r (|r| <= ln2/2),
 /// then exp(p) = 2^k * exp(r).
 fn exp_dd(p: Df) -> Df {
-    let k = (p.hi.to_f64() * std::f64::consts::LOG2_E).round();
+    let k = (p.hi.to_f64() * core::f64::consts::LOG2_E).round();
     let ki = k as i32;
     let r = dd::sub(p, dd::mul_x80(dd::consts().ln2, fx(k)));
     dd::mul_x80(exp_reduced(r), two_pow(ki))
@@ -152,7 +155,7 @@ fn exp_scaled(x: FloatX80, shift: i32, ctx: RoundCtx, f: &mut ExcFlags) -> Float
 fn exp_scaled_df(y: Df, v: f64, shift: i32, ctx: RoundCtx, f: &mut ExcFlags) -> FloatX80 {
     // Far outside the range the value does not matter any more.
     let v = v.clamp(-20000.0, 20000.0);
-    let k = (v * std::f64::consts::LOG2_E).round();
+    let k = (v * core::f64::consts::LOG2_E).round();
     let m = if v.abs() < 20000.0 {
         let r = dd::sub(y, dd::mul_x80(dd::consts().ln2, fx(k)));
         exp_reduced(r).to_x80(RoundCtx::NEAREST_EXT, &mut noflags())
@@ -193,7 +196,7 @@ fn exp2(x: FloatX80, ctx: RoundCtx, f: &mut ExcFlags) -> FloatX80 {
     if x.is_zero() {
         return one_x80();
     }
-    let v = x.to_f64() * std::f64::consts::LN_2;
+    let v = x.to_f64() * core::f64::consts::LN_2;
     if v.abs() > EXP_RANGE_LIMIT {
         return exp_scaled_df(dd::mul_x80(dd::consts().ln2, x), v, 0, ctx, f);
     }
@@ -210,7 +213,7 @@ fn exp10(x: FloatX80, ctx: RoundCtx, f: &mut ExcFlags) -> FloatX80 {
     if x.is_zero() {
         return one_x80();
     }
-    let v = x.to_f64() * std::f64::consts::LN_10;
+    let v = x.to_f64() * core::f64::consts::LN_10;
     if v.abs() > EXP_RANGE_LIMIT {
         return exp_scaled_df(dd::mul_x80(dd::consts().ln10, x), v, 0, ctx, f);
     }
@@ -290,7 +293,7 @@ fn scale_df(d: Df, n: i32) -> Df {
 fn ln_df(x: Df) -> Df {
     let mut e = unbiased_exp(x.hi);
     let mut f = scale_df(x, -e);
-    if f.hi.to_f64() > std::f64::consts::SQRT_2 {
+    if f.hi.to_f64() > core::f64::consts::SQRT_2 {
         f = scale_df(f, -1);
         e += 1;
     }
@@ -379,7 +382,7 @@ fn reduce_quadrant(x: FloatX80) -> (i64, Df) {
         return reduce_payne_hanek(x);
     }
     // |x| < 1: at most one multiple of pi/2, so a Df pi/2 is plenty.
-    let kf = (x.to_f64() * std::f64::consts::FRAC_2_PI).round();
+    let kf = (x.to_f64() * core::f64::consts::FRAC_2_PI).round();
     let k = kf as i64;
     let r = dd::sub(Df::from_x80(x), dd::mul_x80(dd::consts().pi_2, fx(kf)));
     (k, r)
@@ -1275,7 +1278,7 @@ mod tests {
     #[test]
     fn inverse_trig() {
         // atan(1)*4 == pi.
-        assert!(close(ev(0x0A, 1.0) * 4.0, std::f64::consts::PI, 1e-15));
+        assert!(close(ev(0x0A, 1.0) * 4.0, core::f64::consts::PI, 1e-15));
         assert_eq!(ev(0x0A, 0.0), 0.0);
         // asin(sin r) == r, acos(cos r) == r over the principal range.
         for &x in &[-0.9_f64, -0.4, 0.0, 0.25, 0.8, 0.999] {
