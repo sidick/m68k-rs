@@ -6,9 +6,9 @@
 //! portable trace executor and the native `jit` backend.
 
 use super::types::CpuType;
-use std::cell::RefCell;
+use core::cell::RefCell;
+use core::fmt::Write;
 use std::collections::{BTreeMap, HashMap};
-use std::fmt::Write;
 use std::hash::{BuildHasherDefault, Hasher};
 
 #[derive(Debug, Clone, PartialEq, Eq)]

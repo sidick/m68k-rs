@@ -1183,7 +1183,7 @@ impl CpuCore {
         // Each input stops at i32::MAX and the sums saturate, so the result
         // never falls when an input grows.
         let cap = |clocks: u32| i32::try_from(clocks).unwrap_or(i32::MAX);
-        let stall = std::mem::take(&mut self.timing_ext.data_stall);
+        let stall = core::mem::take(&mut self.timing_ext.data_stall);
         let (wait, write) = (cap(stall.wait), cap(stall.write));
         let clocks = clocks.saturating_add(cap(fetch_stall));
         let held = &mut self.timing_ext.write_held;

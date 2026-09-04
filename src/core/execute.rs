@@ -757,7 +757,7 @@ impl CpuCore {
     #[cfg(all(feature = "jit", not(target_family = "wasm")))]
     pub(crate) fn window_overlaps_cpu(&self) -> bool {
         let cpu = self as *const Self as usize;
-        let cpu_end = cpu + std::mem::size_of::<Self>();
+        let cpu_end = cpu + core::mem::size_of::<Self>();
         let window_end = self.fm_ptr.saturating_add(self.fm_len as usize);
         self.fm_ptr < cpu_end && cpu < window_end
     }

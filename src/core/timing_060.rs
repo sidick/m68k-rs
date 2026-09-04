@@ -18,7 +18,8 @@
 
 use super::cpu::CpuCore;
 use super::timing_ext::InsnWords;
-use std::sync::OnceLock;
+use crate::shim::OnceLock;
+use alloc::{boxed::Box, vec::Vec};
 
 mod compat;
 pub use compat::{
@@ -983,7 +984,7 @@ impl CpuCore {
     /// figures is 4 and 6; `fsmul.s d1,fp0` with `fmove.s fp0,d2` behind
     /// it takes the 9 of the table.
     pub(crate) fn fpu_issue(&mut self, transfer: i32, operation: i32) -> i32 {
-        let busy = std::mem::take(&mut self.timing_ext.oep060.fpu_busy);
+        let busy = core::mem::take(&mut self.timing_ext.oep060.fpu_busy);
         if operation >= 3 {
             self.timing_ext.oep060.fpu_busy = operation - 1;
             transfer.max(busy + 1)
@@ -1066,7 +1067,7 @@ impl CpuCore {
         late: i32,
     ) -> i32 {
         let words = self.timing_ext.words;
-        let after_folded = std::mem::take(&mut self.timing_ext.oep060.folded);
+        let after_folded = core::mem::take(&mut self.timing_ext.oep060.folded);
         if info.has(X_BRANCH | X_JUMP | X_FBCC) {
             let cost = self.branch_clocks_060(op, info, fetch_cached) + late.max(0);
             // Two branches in a row cannot both be folded into the

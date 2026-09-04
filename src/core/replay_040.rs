@@ -13,6 +13,8 @@
 //! WB3S.V joins the log as completed. Accesses are matched by position, so
 //! two to the same address stay distinct.
 
+use alloc::vec::Vec;
+
 /// Accesses logged for one instruction. The longest runs are the register
 /// lists of MOVEM and FMOVEM and a busy FSAVE frame; an instruction that
 /// exceeds this restarts without a replay.
@@ -142,7 +144,7 @@ impl Replay040 {
         not(target_family = "wasm"),
         not(feature = "trace-profile")
     ))]
-    pub(crate) fn restarts(&self) -> impl std::fmt::Debug + '_ {
+    pub(crate) fn restarts(&self) -> impl core::fmt::Debug + '_ {
         (&self.armed, &self.pending)
     }
 
@@ -197,7 +199,7 @@ impl Replay040 {
             self.armed = Some(Restart {
                 pc,
                 prefix: self.prefix.take(),
-                log: std::mem::take(&mut self.log),
+                log: core::mem::take(&mut self.log),
                 absorbed: self.absorbed.take(),
             });
         }
@@ -296,7 +298,7 @@ impl Replay040 {
     #[cold]
     #[inline(never)]
     pub(crate) fn begin_split(&mut self, access: Access040) -> bool {
-        let logging = std::mem::take(&mut self.logging);
+        let logging = core::mem::take(&mut self.logging);
         if logging {
             self.operand = Some(access);
             self.unusual = true;
@@ -331,8 +333,8 @@ impl Replay040 {
     pub(crate) fn interrupt(&mut self) -> Interrupted {
         let operand = self.operand.take();
         Interrupted {
-            logging: std::mem::take(&mut self.logging) || operand.is_some(),
-            replaying: std::mem::take(&mut self.replaying),
+            logging: core::mem::take(&mut self.logging) || operand.is_some(),
+            replaying: core::mem::take(&mut self.replaying),
             operand,
         }
     }
@@ -360,7 +362,7 @@ impl Replay040 {
         let restart = Restart {
             pc,
             prefix: self.prefix.take(),
-            log: std::mem::take(&mut self.log),
+            log: core::mem::take(&mut self.log),
             absorbed: self.absorbed.take().filter(|_| replaying),
         };
         self.file(Pending {

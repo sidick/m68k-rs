@@ -80,7 +80,7 @@ impl TimingExt {
     #[inline]
     pub(crate) fn begin_instruction(&mut self) {
         self.words = InsnWords {
-            tail: std::mem::take(&mut self.overlap_tail),
+            tail: core::mem::take(&mut self.overlap_tail),
             ..InsnWords::default()
         };
         self.oep060.begin_instruction();
