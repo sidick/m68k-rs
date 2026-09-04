@@ -5,7 +5,7 @@
 //! module when the last entry disappears. IR-only worker snapshots do not
 //! contain executable ownership and can outlive the foreground module.
 use super::*;
-use std::ops::{Deref, DerefMut};
+use core::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
 // Keep each compilation independently reclaimable. A trace body and its

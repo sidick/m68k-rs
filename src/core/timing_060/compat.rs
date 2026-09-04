@@ -12,7 +12,8 @@
 //! cannot come from it, and this module keeps the original code.
 
 use super::OepClass;
-use std::sync::OnceLock;
+use crate::shim::OnceLock;
+use alloc::boxed::Box;
 
 /// Packed per-opcode timing entry: class(2) | cycles(5) | flags(9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

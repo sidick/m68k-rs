@@ -1,5 +1,7 @@
 //! Memory access trait.
 
+use alloc::vec::Vec;
+
 /// Kind of bus-level fault during a memory access (distinct from 68000 address error).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BusFaultKind {
@@ -645,7 +647,7 @@ pub trait AddressBus {
     /// pointer provenance for the whole batch. This holds for the decoded
     /// interpreter in portable builds as much as for native traces.
     fn tracked_store_filter(&mut self) -> *const u8 {
-        std::ptr::null()
+        core::ptr::null()
     }
 
     /// Optional code-coherency epoch for the zero-based [`TrackedMem`] window
